@@ -53,6 +53,8 @@ candidates() {
 
 # Prints the newest published version among the candidates above $1, if any.
 find_newer() {
+  # $0/$1 must expand inside the `sh -c` child (as BASE/PLATFORM), not here.
+  # shellcheck disable=SC2016
   candidates "$1" |
     xargs -P 16 -I{} sh -c \
       'if [ "$(curl -s -o /dev/null -w "%{http_code}" -I "$0/v{}/$1/cli/palette")" = 200 ]; then echo {}; fi' \
