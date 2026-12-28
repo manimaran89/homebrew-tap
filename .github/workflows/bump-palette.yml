@@ -1,0 +1,72 @@
+name: Bump Palette CLI
+
+# Keeps Formula/palette.rb on the newest darwin-arm64 release of Palette CLI.
+# Runs on a schedule (detects new versions itself), by hand from the Actions tab,
+# or from a release pipeline via repository_dispatch:
+#   gh api repos/<owner>/homebrew-tap/dispatches \
+#     -f event_type=palette-cli-release -f 'client_payload[version]=4.11.4'
+on:
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to publish, e.g. 4.11.4. Leave empty to detect the newest."
+        required: false
+  repository_dispatch:
+    types: [palette-cli-release]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: bump-palette
+  cancel-in-progress: false
+
+jobs:
+  bump:
+    runs-on: macos-latest # Apple Silicon, so the formula can be installed and tested
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_INSTALL_CLEANUP: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Update formula to the newest version
+        id: bump
+        env:
+          VERSION: ${{ inputs.version || github.event.client_payload.version }}
+        run: bash .github/scripts/bump-palette.sh "$VERSION"
+
+      - name: Validate with Homebrew
+        if: steps.bump.outputs.changed == 'true'
+        run: |
+          brew tap-new --no-git local/ci
+          cp Formula/palette.rb "$(brew --repository local/ci)/Formula/"
+          brew trust local/ci 2>/dev/null || true
+          brew style local/ci/palette
+          brew audit --strict --online local/ci/palette
+          brew install local/ci/palette
+          brew test local/ci/palette
+          palette version
+
+      - name: Open pull request
+        if: steps.bump.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.bump.outputs.version }}
+        run: |
+          branch="bump-palette-$VERSION"
+          if git ls-remote --exit-code --heads origin "$branch" >/dev/null; then
+            echo "Branch $branch already exists; a PR for $VERSION is already open."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git commit -am "palette $VERSION"
+          git push origin "$branch"
+          gh pr create --base "${{ github.event.repository.default_branch }}" --head "$branch" \
+            --title "palette $VERSION" \
+            --body "Updates Formula/palette.rb to Palette CLI $VERSION (darwin-arm64) with its new sha256. Validated in CI with brew style, audit, install and test."

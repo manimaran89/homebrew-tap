@@ -52,3 +52,23 @@ scripts/update-palette.sh apply 4.10.22   # pin a specific version
 
 Then validate: `brew style Formula/palette.rb` and
 `brew audit --strict --online spectrocloud/tap/palette`.
+
+## Bump Palette CLI workflow
+
+The [Bump Palette CLI](.github/workflows/bump-palette.yml) workflow keeps `Formula/palette.rb` on the newest
+darwin-arm64 release. Every 6 hours it checks `software.spectrocloud.com/palette-cli/vX.Y.Z/darwin-arm64/`
+for a newer version, downloads it, updates the `url` and `sha256`, validates with
+`brew style`/`audit`/`install`/`test`, and opens a PR. Merging that PR publishes the new version to
+`brew upgrade palette`.
+
+Other ways to trigger it:
+
+- **By hand:** Actions → Bump Palette CLI → Run workflow (optionally enter a version, e.g. `4.11.4`).
+- **From the release pipeline** (no waiting for the schedule):
+  `gh api repos/<owner>/homebrew-tap/dispatches -f event_type=palette-cli-release -f 'client_payload[version]=4.11.4'`
+- **Locally:** `.github/scripts/bump-palette.sh [VERSION]`
+
+Detection probes up to 10 patches past the current version, the next 3 minors and the next major
+(patches 0-20), because the bucket does not allow listing. Pass the version explicitly for anything further.
+
+Repository setting needed: Settings → Actions → General → "Allow GitHub Actions to create and approve pull requests".
