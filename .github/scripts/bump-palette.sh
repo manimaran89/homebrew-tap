@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Updates Formula/palette.rb to the newest Palette CLI darwin-arm64 release.
 #
-# Usage: bump-palette.sh [VERSION]
-#   VERSION  e.g. 4.11.4. If omitted, the newest published version is detected.
+# Usage: bump-palette.sh [--detect] [VERSION]
+#   VERSION   e.g. 4.11.4. If omitted, the newest published version is detected.
+#   --detect  only report whether a newer version exists; download nothing and
+#             leave the formula untouched (cheap enough to run every few minutes).
 #
 # software.spectrocloud.com does not allow listing its folders, so detection
 # probes candidate versions newer than the one in the formula (next patches,
@@ -10,6 +12,12 @@
 #
 # Writes changed=true|false and version=X.Y.Z to $GITHUB_OUTPUT when set.
 set -euo pipefail
+
+detect_only=false
+if [ "${1:-}" = "--detect" ]; then
+  detect_only=true
+  shift
+fi
 
 FORMULA="${FORMULA:-Formula/palette.rb}"
 BASE="https://software.spectrocloud.com/palette-cli"
@@ -73,6 +81,13 @@ if [ "$target" = "$current" ]; then
   echo "Already up to date ($current)."
   output "changed=false"
   output "version=$current"
+  exit 0
+fi
+
+if [ "$detect_only" = true ]; then
+  echo "Newer version available: $current -> $target"
+  output "changed=true"
+  output "version=$target"
   exit 0
 fi
 

@@ -4,13 +4,13 @@ on:
   pull_request:
     paths:
       - "Formula/**"
-      - "scripts/**"
+      - ".github/scripts/**"
       - ".github/workflows/**"
   push:
     branches: [main]
     paths:
       - "Formula/**"
-      - "scripts/**"
+      - ".github/scripts/**"
 
 permissions:
   contents: read
@@ -25,7 +25,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: shellcheck scripts/*.sh
+      - run: shellcheck .github/scripts/*.sh
 
   brew:
     runs-on: macos-14 # Apple Silicon
@@ -44,10 +44,14 @@ jobs:
           echo "formula=${owner}/tap/palette" >>"$GITHUB_OUTPUT"
 
       - name: Check the pinned version is the newest published
-        run: |
-          if scripts/update-palette.sh check; then
-            echo "::warning::A newer Palette CLI release exists; run the Autobump workflow."
-          fi
+        id: fresh
+        run: bash .github/scripts/bump-palette.sh --detect
+
+      - name: Warn if the formula is behind
+        if: steps.fresh.outputs.changed == 'true'
+        env:
+          VERSION: ${{ steps.fresh.outputs.version }}
+        run: echo "::warning::Palette CLI $VERSION is published; the Bump Palette CLI workflow will open a PR for it."
 
       - name: brew style / install / test / audit
         env:

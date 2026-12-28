@@ -1,13 +1,19 @@
 name: Bump Palette CLI
 
 # Keeps Formula/palette.rb on the newest darwin-arm64 release of Palette CLI.
-# Runs on a schedule (detects new versions itself), by hand from the Actions tab,
-# or from a release pipeline via repository_dispatch:
+#
+# Every 5 minutes a light Linux job probes
+# https://software.spectrocloud.com/palette-cli/ for a version newer than the
+# formula's (HEAD requests only, a few seconds). Only when it finds one that has
+# no bump PR yet does the macOS job run: download, sha256, brew
+# style/audit/install/test, and a PR.
+#
+# Also runs by hand from the Actions tab, or from a release pipeline:
 #   gh api repos/<owner>/homebrew-tap/dispatches \
 #     -f event_type=palette-cli-release -f 'client_payload[version]=4.11.4'
 on:
   schedule:
-    - cron: "0 */6 * * *"
+    - cron: "*/5 * * * *" # GitHub's shortest interval; runs can start a few minutes late
   workflow_dispatch:
     inputs:
       version:
@@ -25,18 +31,49 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  detect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      bump: ${{ steps.gate.outputs.bump }}
+      version: ${{ steps.detect.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Look for a newer version
+        id: detect
+        env:
+          VERSION: ${{ inputs.version || github.event.client_payload.version }}
+        run: bash .github/scripts/bump-palette.sh --detect "$VERSION"
+
+      - name: Skip if a bump PR for this version already exists
+        id: gate
+        if: steps.detect.outputs.changed == 'true'
+        env:
+          VERSION: ${{ steps.detect.outputs.version }}
+        run: |
+          if git ls-remote --exit-code --heads origin "bump-palette-$VERSION" >/dev/null; then
+            echo "Branch bump-palette-$VERSION already exists; its PR is waiting for review."
+            echo "bump=false" >>"$GITHUB_OUTPUT"
+          else
+            echo "bump=true" >>"$GITHUB_OUTPUT"
+          fi
+
   bump:
+    needs: detect
+    if: needs.detect.outputs.bump == 'true'
     runs-on: macos-latest # Apple Silicon, so the formula can be installed and tested
+    timeout-minutes: 45
     env:
       HOMEBREW_NO_AUTO_UPDATE: "1"
       HOMEBREW_NO_INSTALL_CLEANUP: "1"
     steps:
       - uses: actions/checkout@v4
 
-      - name: Update formula to the newest version
+      - name: Update formula to the detected version
         id: bump
         env:
-          VERSION: ${{ inputs.version || github.event.client_payload.version }}
+          VERSION: ${{ needs.detect.outputs.version }}
         run: bash .github/scripts/bump-palette.sh "$VERSION"
 
       - name: Validate with Homebrew
