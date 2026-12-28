@@ -95,7 +95,21 @@ echo "Downloading $target to compute its checksum..."
 tmp=$(mktemp)
 trap 'rm -f "$tmp"' EXIT
 curl -sSfL -o "$tmp" "$(url_for "$target")"
-sha=$(shasum -a 256 "$tmp" | cut -d' ' -f1)
+
+# Refuse to pin anything but a macOS arm64 executable (file(1) words it
+# "Mach-O 64-bit executable arm64" on macOS, "Mach-O 64-bit arm64 executable" on Linux).
+kind=$(file -b "$tmp")
+if ! grep -qE 'Mach-O 64-bit.*arm64' <<<"$kind"; then
+  echo "Downloaded file is not a macOS arm64 binary: $kind" >&2
+  exit 1
+fi
+echo "Binary: $kind"
+
+if command -v sha256sum >/dev/null; then
+  sha=$(sha256sum "$tmp" | cut -d' ' -f1)
+else
+  sha=$(shasum -a 256 "$tmp" | cut -d' ' -f1)
+fi
 echo "sha256: $sha"
 
 V="$target" SHA="$sha" perl -pi -e '

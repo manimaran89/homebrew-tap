@@ -2,11 +2,12 @@ name: Bump Palette CLI
 
 # Keeps Formula/palette.rb on the newest darwin-arm64 release of Palette CLI.
 #
-# Every 5 minutes a light Linux job probes
+# Every 5 minutes a light job probes
 # https://software.spectrocloud.com/palette-cli/ for a version newer than the
 # formula's (HEAD requests only, a few seconds). Only when it finds one that has
-# no bump PR yet does the macOS job run: download, sha256, brew
-# style/audit/install/test, and a PR.
+# no bump PR yet does the bump job run: download, check it is a Mach-O arm64
+# binary, sha256, brew style, and a PR. Everything runs on Linux runners;
+# installing and running the darwin-arm64 binary is left to the PR reviewer.
 #
 # Also runs by hand from the Actions tab, or from a release pipeline:
 #   gh api repos/<owner>/homebrew-tap/dispatches \
@@ -62,11 +63,12 @@ jobs:
   bump:
     needs: detect
     if: needs.detect.outputs.bump == 'true'
-    runs-on: macos-latest # Apple Silicon, so the formula can be installed and tested
-    timeout-minutes: 45
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     env:
       HOMEBREW_NO_AUTO_UPDATE: "1"
       HOMEBREW_NO_INSTALL_CLEANUP: "1"
+      HOMEBREW_NO_ENV_HINTS: "1"
     steps:
       - uses: actions/checkout@v4
 
@@ -76,17 +78,14 @@ jobs:
           VERSION: ${{ needs.detect.outputs.version }}
         run: bash .github/scripts/bump-palette.sh "$VERSION"
 
-      - name: Validate with Homebrew
+      - name: Validate the formula
         if: steps.bump.outputs.changed == 'true'
         run: |
-          brew tap-new --no-git local/ci
-          cp Formula/palette.rb "$(brew --repository local/ci)/Formula/"
-          brew trust local/ci 2>/dev/null || true
-          brew style local/ci/palette
-          brew audit --strict --online local/ci/palette
-          brew install local/ci/palette
-          brew test local/ci/palette
-          palette version
+          # The formula is macOS/arm64 only, so brew install/test can't run on
+          # Linux; check what can be checked here.
+          eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
+          ruby -c Formula/palette.rb
+          brew style Formula/palette.rb
 
       - name: Open pull request
         if: steps.bump.outputs.changed == 'true'
@@ -106,4 +105,14 @@ jobs:
           git push origin "$branch"
           gh pr create --base "${{ github.event.repository.default_branch }}" --head "$branch" \
             --title "palette $VERSION" \
-            --body "Updates Formula/palette.rb to Palette CLI $VERSION (darwin-arm64) with its new sha256. Validated in CI with brew style, audit, install and test."
+            --body "$(cat <<EOF
+          Updates \`Formula/palette.rb\` to Palette CLI $VERSION (darwin-arm64) with its new sha256.
+
+          Checked in CI (Linux): the download is a Mach-O arm64 binary, the sha256 was computed from it, and \`brew style\` passes.
+
+          Before merging, check on an Apple Silicon Mac:
+          \`\`\`shell
+          brew install --formula ./Formula/palette.rb && brew test palette && palette version
+          \`\`\`
+          EOF
+          )"

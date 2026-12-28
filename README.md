@@ -27,10 +27,12 @@ releases itself:
    the current one, and patches 0–20 of the next 3 minors and the next major. It repeats
    from the newest hit. This takes a few seconds and downloads nothing.
 2. **Gate.** If a newer version exists and no `bump-palette-<version>` branch exists yet,
-   the macOS job starts. Otherwise the run ends, so an open bump PR isn't rebuilt every 5 minutes.
-3. **Bump (macOS, Apple Silicon).** It downloads the binary, computes its sha256, rewrites
-   `url` and `sha256` in `Formula/palette.rb`, and runs `brew style`, `audit --strict --online`,
-   `install`, `test` and `palette version`.
+   the bump job starts. Otherwise the run ends, so an open bump PR isn't rebuilt every 5 minutes.
+3. **Bump (Linux).** It downloads the binary, refuses anything that isn't a Mach-O arm64
+   executable, computes its sha256, rewrites `url` and `sha256` in `Formula/palette.rb`,
+   and runs `ruby -c` and `brew style`. No macOS runner is used, so the darwin-arm64 binary
+   isn't installed or run in CI: the bump PR asks the reviewer to run
+   `brew install --formula ./Formula/palette.rb && brew test palette` on an Apple Silicon Mac.
 4. **PR.** It opens a PR `palette <version>`. Merging it publishes the release to
    `brew upgrade palette`.
 
