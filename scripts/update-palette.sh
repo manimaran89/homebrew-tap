@@ -79,14 +79,22 @@ candidates() {
   for ((i = 0; i < NEW_MINOR_PATCHES; i++)); do echo "$((maj + 1)).0.$i"; done
 }
 
-probe_all() { xargs -P "$PROBE_PARALLEL" -I{} bash -c 'probe_one "$1"' _ {} | vsort | tail -n1; }
+# Probe versions read from stdin; print the highest published one.
+# Fails if any probe failed. Callers must check the status: bash does not
+# apply `set -e` inside $(...), so an ignored failure would read as "nothing newer".
+probe_all() {
+  local hits
+  hits="$(xargs -P "$PROBE_PARALLEL" -I{} bash -c 'probe_one "$1"' _ {})" \
+    || die "probing failed; aborting so an outage is not reported as 'up to date'"
+  if [ -n "$hits" ]; then printf '%s\n' "$hits" | vsort | tail -n1; fi
+}
 
 # Climb from START (inclusive) to the newest published version.
 discover() {
   local start="$1" best found
-  best="$(echo "$start" | probe_all)"
+  best="$(echo "$start" | probe_all)" || exit 2
   while :; do
-    found="$(candidates "${best:-$start}" | probe_all)"
+    found="$(candidates "${best:-$start}" | probe_all)" || exit 2
     [ -z "$found" ] && break
     log "found v$found"
     best="$found"
@@ -132,7 +140,7 @@ rewrite_formula() {
 }
 
 main() {
-  local cmd="${1:-discover}" cur start latest sha
+  local cmd="${1:-discover}" cur start latest sha hit
   [ -f "$FORMULA" ] || die "formula not found at $FORMULA"
   cur="$(formula_version)"
   out current "${cur:-none}"
@@ -143,9 +151,9 @@ main() {
 
   case "$cmd" in
     discover)
-      latest="$(discover "$start")"; out latest "$latest"; echo "$latest" ;;
+      latest="$(discover "$start")" || exit 2; out latest "$latest"; echo "$latest" ;;
     check)
-      latest="$(discover "$start")"; out latest "$latest"
+      latest="$(discover "$start")" || exit 2; out latest "$latest"
       if [ -z "$cur" ] || version_gt "$latest" "$cur"; then
         out update_available true; echo "update available: ${cur:-none} -> $latest"
       else
@@ -154,12 +162,13 @@ main() {
     apply)
       latest="${2:-}"
       if [ -z "$latest" ]; then
-        latest="$(discover "$start")"
+        latest="$(discover "$start")" || exit 2
       else
         latest="${latest#v}"
         is_semver "$latest" || die "'$latest' is not MAJOR.MINOR.PATCH"
         version_ge "$latest" "$MIN_VERSION" || die "darwin-arm64 builds start at v$MIN_VERSION"
-        [ -n "$(probe_one "$latest")" ] || die "v$latest is not published for $PLATFORM"
+        hit="$(probe_one "$latest")" || die "could not probe v$latest"
+        [ -n "$hit" ] || die "v$latest is not published for $PLATFORM"
       fi
       out latest "$latest"
       if [ "$latest" = "$cur" ]; then
