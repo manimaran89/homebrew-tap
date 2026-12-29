@@ -52,8 +52,13 @@ to be passed explicitly.
 Before it runs:
 
 - The workflow must be on the default branch; GitHub runs schedules only from there.
-- Settings → Actions → General → Workflow permissions: "Read and write permissions" and
-  "Allow GitHub Actions to create and approve pull requests".
+- The bump branch and PR are created with a GitHub App token read from Vault
+  (`vault.prism.spectrocloud.com`, JWT role `spadex-sc-ent-homebrew-tap-spectrocloud-public`,
+  secret `spadex-sc-ent/token/homebrew-tap-spectrocloud-public`) through GitHub OIDC.
+  The App needs Contents and Pull requests write access on this repository. Because
+  `GITHUB_TOKEN` is not used for writing, no "Read and write permissions" or "Allow GitHub
+  Actions to create and approve pull requests" setting is needed, and the bump PR triggers
+  the Test formula workflow. Forks stop after detection: the Vault role trusts only this repository.
 - GitHub turns off schedules in public repos after 60 days without repository activity;
   re-enable it from the Actions tab if that happens.
 

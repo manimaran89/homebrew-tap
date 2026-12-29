@@ -23,9 +23,11 @@ on:
   repository_dispatch:
     types: [palette-cli-release]
 
+# Read-only by default. The bump PR is pushed and opened with a GitHub App
+# token from Vault (see the bump job), not with GITHUB_TOKEN, so that the PR
+# triggers the Test formula workflow and needs no write access for GITHUB_TOKEN.
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 concurrency:
   group: bump-palette
@@ -62,15 +64,34 @@ jobs:
 
   bump:
     needs: detect
-    if: needs.detect.outputs.bump == 'true'
+    # The Vault role only trusts OIDC tokens from spectrocloud-public/homebrew-tap,
+    # so forks stop after detection instead of failing at the Vault step.
+    if: needs.detect.outputs.bump == 'true' && github.repository == 'spectrocloud-public/homebrew-tap'
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      id-token: write # REQUIRED: lets the job request a GitHub OIDC token for Vault
+      contents: read
     env:
       HOMEBREW_NO_AUTO_UPDATE: "1"
       HOMEBREW_NO_INSTALL_CLEANUP: "1"
       HOMEBREW_NO_ENV_HINTS: "1"
     steps:
+      - name: Get GitHub App token from Vault
+        id: vault
+        uses: hashicorp/vault-action@892a26828f195e65540a40b4768ae4571f51ebfc # v4.0.0
+        with:
+          url: https://vault.prism.spectrocloud.com/
+          method: jwt
+          role: spadex-sc-ent-homebrew-tap-spectrocloud-public
+          exportEnv: false # expose the token only as a step output, not to every later step
+          secrets: |
+            spadex-sc-ent/token/homebrew-tap-spectrocloud-public token | GITHUB_APP_TOKEN ;
+
       - uses: actions/checkout@v4
+        with:
+          # git push in "Open pull request" authenticates with the App token.
+          token: ${{ steps.vault.outputs.GITHUB_APP_TOKEN }}
 
       - name: Update formula to the detected version
         id: bump
@@ -90,7 +111,7 @@ jobs:
       - name: Open pull request
         if: steps.bump.outputs.changed == 'true'
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.vault.outputs.GITHUB_APP_TOKEN }}
           VERSION: ${{ steps.bump.outputs.version }}
         run: |
           branch="bump-palette-$VERSION"
