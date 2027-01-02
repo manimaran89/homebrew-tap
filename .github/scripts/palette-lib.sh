@@ -13,7 +13,9 @@ palette_url() { echo "$PALETTE_BASE_URL/v$1/$PALETTE_PLATFORM/cli/palette"; }
 
 palette_is_semver() { [[ "$1" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; }
 
-palette_sort() { sort -t. -k1,1n -k2,2n -k3,3n "$@"; }
+palette_sort() { sort -t. -k1,1n -k2,2n -k3,3n; }
+
+palette_sort_unique() { sort -u -t. -k1,1n -k2,2n -k3,3n; }
 
 # palette_version_gt A B: true if A is newer than B.
 palette_version_gt() {

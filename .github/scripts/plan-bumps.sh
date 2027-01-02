@@ -46,7 +46,7 @@ for formula in "$FORMULA_DIR"/palette.rb "$FORMULA_DIR"/palette@*.rb; do
 done
 
 plan="[]"
-for version in $(cut -d' ' -f1 "$pairs" | palette_sort -u); do
+for version in $(cut -d' ' -f1 "$pairs" | palette_sort_unique); do
   if [ "$skip_open" = true ] &&
     git ls-remote --exit-code --heads origin "bump-palette-$version" >/dev/null 2>&1; then
     echo "bump-palette-$version already exists; its PR is waiting for review." >&2

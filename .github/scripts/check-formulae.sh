@@ -46,7 +46,7 @@ fi
 if [ "$download" = true ]; then
   tmp=$(mktemp -d)
   trap 'rm -rf "$tmp"' EXIT
-  for version in $(for f in "$FORMULA_DIR"/*.rb; do palette_formula_version "$f"; done | palette_sort -u); do
+  for version in $(for f in "$FORMULA_DIR"/*.rb; do palette_formula_version "$f"; done | palette_sort_unique); do
     echo "Downloading $version"
     if ! palette_download "$version" "$tmp/palette"; then
       fail "$FORMULA_DIR" "$(palette_url "$version") is missing or not a macOS arm64 binary"
