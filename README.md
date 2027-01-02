@@ -3,38 +3,74 @@ Homebrew tap for installing Palette CLI with the brew command. (OPS-12906)
 
 ## Install
 
+Palette CLI is published for macOS on Apple Silicon (darwin-arm64) from v4.10.0 onwards.
+
+| You want | Command |
+|---|---|
+| The newest release | `brew install spectrocloud/tap/palette` |
+| The newest patch of one release line (e.g. to match a Palette 4.10 environment) | `brew install spectrocloud/tap/palette@4.10` |
+| One exact release, e.g. 4.10.16 | `brew palette-install 4.10.16` (see below) |
+
+`brew upgrade` keeps each one on its own track: `palette` moves to every new release,
+`palette@4.10` only to newer 4.10.x patches.
+
+Release-line formulae (`palette@X.Y`) and exact versions are keg-only, so several can be
+installed next to `palette` without clashing. Run one with `$(brew --prefix palette@4.10)/bin/palette`,
+or put it on PATH with `brew link --force palette@4.10`.
+
+### Supported release lines
+
+| Formula | Follows | Today |
+|---|---|---|
+| `palette` | every release | 4.10.23 |
+| `palette@4.10` | 4.10.x | 4.10.23 |
+
+A `palette@X.Y` formula is added automatically when `palette` moves into a new minor line
+(see below). Lines are retired with `deprecate!` (warning), then `disable!` (install refused),
+then deleted, following Spectro Cloud's support policy.
+
+### An exact version: `brew palette-install`
+
+The tap ships an external command for any published version that no formula pins:
+
 ```shell
 brew tap spectrocloud/tap
-brew install palette
+brew trust --tap spectrocloud/tap      # Homebrew loads commands only from trusted taps
+brew palette-install 4.10.16
 ```
 
-Or in one step: `brew install spectrocloud/tap/palette`.
+It downloads the darwin-arm64 binary, checks it is a Mach-O arm64 executable, computes its
+sha256, writes a keg-only formula `palette@4.10.16` into the local tap `local/palette-versions`
+(created and trusted on first use), and installs it. Remove it with `brew uninstall palette@4.10.16`.
+This works for every version still hosted at `software.spectrocloud.com`.
 
-Upgrade to the newest pinned release with `brew update && brew upgrade palette`.
-
-Currently published for macOS on Apple Silicon (darwin-arm64), which Palette
-CLI ships from v4.10.0 onwards.
-
-## How new releases reach the formula
+## How new releases reach the formulae
 
 Releases live at `https://software.spectrocloud.com/palette-cli/v<version>/darwin-arm64/cli/palette`.
 The bucket can't be listed and publishes no "latest" pointer or checksum, so the
 [Bump Palette CLI](.github/workflows/bump-palette.yml) workflow finds and pins new
-releases itself:
+releases itself. Each formula's track comes from its file name: `palette.rb` follows every
+release, `palette@X.Y.rb` only X.Y.* releases.
 
-1. **Detect (every 5 minutes, Linux).** [`.github/scripts/bump-palette.sh --detect`](.github/scripts/bump-palette.sh)
-   sends `HEAD` requests for versions newer than the formula's: up to 10 patches past
-   the current one, and patches 0–20 of the next 3 minors and the next major. It repeats
-   from the newest hit. This takes a few seconds and downloads nothing.
-2. **Gate.** If a newer version exists and no `bump-palette-<version>` branch exists yet,
-   the bump job starts. Otherwise the run ends, so an open bump PR isn't rebuilt every 5 minutes.
-3. **Bump (Linux).** It downloads the binary, refuses anything that isn't a Mach-O arm64
-   executable, computes its sha256, rewrites `url` and `sha256` in `Formula/palette.rb`,
-   and runs `ruby -c` and `brew style`. No macOS runner is used, so the darwin-arm64 binary
-   isn't installed or run in CI: the bump PR asks the reviewer to run
-   `brew install --formula ./Formula/palette.rb && brew test palette` on an Apple Silicon Mac.
-4. **PR.** It opens a PR `palette <version>`. Merging it publishes the release to
-   `brew upgrade palette`.
+1. **Plan (every 5 minutes, Linux).** [`.github/scripts/plan-bumps.sh`](.github/scripts/plan-bumps.sh)
+   runs [`bump-palette.sh --detect`](.github/scripts/bump-palette.sh) for every formula. It sends
+   `HEAD` requests for newer versions on that formula's track (`palette`: up to 10 patches past
+   the current one, and patches 0–20 of the next 3 minors and the next major; `palette@X.Y`: the
+   next 10 X.Y patches) and downloads nothing. Results are grouped by release version, and a
+   version that already has a `bump-palette-<version>` branch is skipped, so an open bump PR
+   isn't rebuilt every 5 minutes.
+2. **Bump (Linux, one job per release version).** [`apply-bump.sh`](.github/scripts/apply-bump.sh)
+   downloads the binary once, refuses anything that isn't a Mach-O arm64 executable, computes
+   its sha256, and rewrites `url` and `sha256` in every formula moving to that version. When
+   `palette.rb` enters a minor that has no `palette@X.Y.rb`, it creates that formula too.
+   `ruby -c` and `brew style` run on every formula. No macOS runner is used, so the darwin-arm64
+   binary isn't installed or run in CI: the PR asks the reviewer to `brew install` and
+   `brew test` each changed formula on an Apple Silicon Mac.
+3. **PR.** One PR `palette <version>` per release, listing each formula's old → new version.
+   Merging it publishes the release to `brew upgrade`.
+
+Examples: 4.10.24 moves `palette` and `palette@4.10` in one PR; 4.11.0 moves `palette` and
+creates `palette@4.11`; a 4.10.25 hotfix after that moves only `palette@4.10`.
 
 A new release is picked up within about 5 minutes of upload. GitHub can start scheduled runs
 a few minutes late under load.
@@ -44,7 +80,7 @@ Other ways to trigger it:
 - **By hand:** Actions → Bump Palette CLI → Run workflow (optionally enter a version, e.g. `4.11.4`).
 - **From the release pipeline** (no waiting for the schedule):
   `gh api repos/<owner>/homebrew-tap/dispatches -f event_type=palette-cli-release -f 'client_payload[version]=4.11.4'`
-- **Locally:** `.github/scripts/bump-palette.sh --detect` to check, `.github/scripts/bump-palette.sh [VERSION]` to update.
+- **Locally:** `.github/scripts/plan-bumps.sh` to see what would move, `.github/scripts/apply-bump.sh <version> "" Formula/palette.rb Formula/palette@4.10.rb` to update, `.github/scripts/check-formulae.sh --download` to verify.
 
 A version outside the detection windows (e.g. a new minor whose first build is past .20) needs
 to be passed explicitly.
@@ -62,5 +98,4 @@ Before it runs:
 - GitHub turns off schedules in public repos after 60 days without repository activity;
   re-enable it from the Actions tab if that happens.
 
-Validate a hand edit with `brew style Formula/palette.rb` and
-`brew audit --strict --online spectrocloud/tap/palette`.
+Validate a hand edit with `brew style Formula/*.rb` and `.github/scripts/check-formulae.sh --download`.

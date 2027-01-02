@@ -3,8 +3,8 @@ class Palette < Formula
   homepage "https://docs.spectrocloud.com/automation/palette-cli/"
 
   if OS.mac? && Hardware::CPU.arm?
-    url "https://software.spectrocloud.com/palette-cli/v4.10.21/darwin-arm64/cli/palette"
-    sha256 "64b75f5f9371f4ba09c7212ffc753b3d600444c24c6bc35b0d4a86f538c591e8"
+    url "https://software.spectrocloud.com/palette-cli/v4.10.23/darwin-arm64/cli/palette"
+    sha256 "c070270efbd42fa2ce1b77d89b89e14f090aeb2bbab26179429f06f9fa89b31b"
   end
 
   depends_on arch: :arm64
