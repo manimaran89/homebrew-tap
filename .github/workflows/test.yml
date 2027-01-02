@@ -4,14 +4,12 @@ on:
   pull_request:
     paths:
       - "Formula/**"
-      - "cmd/**"
       - ".github/scripts/**"
       - ".github/workflows/**"
   push:
     branches: [main]
     paths:
       - "Formula/**"
-      - "cmd/**"
       - ".github/scripts/**"
 
 permissions:
@@ -27,7 +25,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: shellcheck -x .github/scripts/*.sh cmd/brew-palette-install
+      - run: shellcheck -x .github/scripts/*.sh
 
   formula:
     # Linux only: the formulae are macOS/arm64-only, so brew install/test can't run
@@ -36,6 +34,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Ruby syntax and brew style
         run: |
@@ -43,8 +43,22 @@ jobs:
           for f in Formula/*.rb; do ruby -c "$f"; done
           brew style Formula/*.rb
 
-      - name: Release-line rules, pinned binaries and sha256
-        run: bash .github/scripts/check-formulae.sh --download
+      - name: Formula rules, pinned binaries and sha256
+        # Downloading every exact-version formula's binary would mean dozens of
+        # ~600 MB files, so a PR downloads only the binaries of the formulae it adds
+        # or changes; a push to main downloads the ones palette-cli and the release
+        # lines pin. The static rules always cover every formula.
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ -z "$BASE_SHA" ]; then
+            exec bash .github/scripts/check-formulae.sh --download
+          fi
+          mapfile -t changed < <(git diff --name-only --diff-filter=AM "$BASE_SHA" HEAD -- 'Formula/*.rb')
+          if [ "${#changed[@]}" -eq 0 ]; then
+            exec bash .github/scripts/check-formulae.sh
+          fi
+          bash .github/scripts/check-formulae.sh --download "${changed[@]}"
 
       - name: Check every formula is on the newest release of its track
         id: fresh

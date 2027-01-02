@@ -1,15 +1,11 @@
 #!/usr/bin/env bash
 # Shared helpers for the Palette CLI tap: release URLs, publication checks,
-# verified downloads and formula rendering. Sourced by the bump scripts and by
-# the `brew palette-install` command (cmd/brew-palette-install).
+# verified downloads and formula rendering. Sourced by the scripts in this folder.
 
 PALETTE_BASE_URL="${PALETTE_BASE_URL:-https://software.spectrocloud.com/palette-cli}"
 PALETTE_PLATFORM="darwin-arm64"
 # Formula name: Formula/palette-cli.rb follows every release, palette-cli@X.Y.rb one line.
 PALETTE_FORMULA="palette-cli"
-# Used by the scripts that source this file.
-# shellcheck disable=SC2034
-PALETTE_MIN_VERSION="4.8.17" # first release with a darwin-arm64 build
 
 palette_url() { echo "$PALETTE_BASE_URL/v$1/$PALETTE_PLATFORM/cli/palette"; }
 
@@ -63,15 +59,11 @@ palette_class_name() {
   printf '%s%s\n' "$class" "${suffix//./}"
 }
 
-# palette_render_formula NAME VERSION SHA256 DESC_SUFFIX [KEG_ONLY_REASON]
-# Prints a keg-only versioned formula, e.g. palette-cli@4.10 (release line) or
-# palette-cli@4.10.16 (exact version, used by `brew palette-install`).
-# KEG_ONLY_REASON defaults to :versioned_formula (release lines). Exact versions
-# pass a quoted string instead: for :versioned_formula, `brew install` loads every
-# sibling formula (palette-cli, palette-cli@*) from every installed tap, and fails when
-# one of those taps isn't trusted.
+# palette_render_formula NAME VERSION SHA256 DESC_SUFFIX
+# Prints a keg-only versioned formula: a release line (palette-cli@4.10, desc
+# "4.10 release line") or an exact version (palette-cli@4.10.16, desc "4.10.16").
 palette_render_formula() {
-  local name="$1" version="$2" sha="$3" what="$4" keg_reason="${5:-:versioned_formula}"
+  local name="$1" version="$2" sha="$3" what="$4"
   cat <<EOF
 class $(palette_class_name "$name") < Formula
   desc "Spectro Cloud Palette CLI ($what)"
@@ -79,7 +71,7 @@ class $(palette_class_name "$name") < Formula
   url "$(palette_url "$version")"
   sha256 "$sha"
 
-  keg_only $keg_reason
+  keg_only :versioned_formula
 
   depends_on arch: :arm64
   depends_on :macos
@@ -110,6 +102,16 @@ palette_formula_track() {
     "$PALETTE_FORMULA") echo all ;;
     "$PALETTE_FORMULA"@*) [[ "${base#"$PALETTE_FORMULA"@}" =~ ^[0-9]+\.[0-9]+$ ]] && echo "${base#"$PALETTE_FORMULA"@}" ;;
   esac
+}
+
+# Version of an exact-version formula file (palette-cli@X.Y.Z.rb), empty for any
+# other file. Exact versions never move, so they have no track.
+palette_formula_exact() {
+  local base
+  base=$(basename "$1" .rb)
+  [[ "$base" == "$PALETTE_FORMULA"@* ]] && palette_is_semver "${base#"$PALETTE_FORMULA"@}" &&
+    echo "${base#"$PALETTE_FORMULA"@}"
+  return 0
 }
 
 # palette_on_track VERSION TRACK

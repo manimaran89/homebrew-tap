@@ -4,18 +4,19 @@ Homebrew tap for installing Palette CLI with the brew command. (OPS-12906)
 ## Install
 
 Palette CLI is published for macOS on Apple Silicon (darwin-arm64) from v4.8.17 onwards. Not
-every patch has a darwin-arm64 build (for example 4.9.13 doesn't); `brew palette-install` says so.
+every patch has a darwin-arm64 build (for example 4.9.13 doesn't), so there is no `palette-cli@4.9.13`.
 
 | You want | Command |
 |---|---|
 | The newest release | `brew install spectrocloud/tap/palette-cli` |
 | The newest patch of one release line (e.g. to match a Palette 4.10 environment) | `brew install spectrocloud/tap/palette-cli@4.10` |
-| One exact release, e.g. 4.10.16 | `brew palette-install 4.10.16` (see below) |
+| One exact release, e.g. 4.10.16 | `brew install spectrocloud/tap/palette-cli@4.10.16` |
 
 The formulae are named `palette-cli`; the command they install is `palette`.
 
 `brew upgrade` keeps each one on its own track: `palette-cli` moves to every new release,
-`palette-cli@4.10` only to newer 4.10.x patches.
+`palette-cli@4.10` only to newer 4.10.x patches, and an exact version such as
+`palette-cli@4.10.16` never changes.
 
 Release-line formulae (`palette-cli@X.Y`) and exact versions are keg-only, so several can be
 installed next to `palette-cli` without clashing. Homebrew links a `palette-cli@X.Y` onto PATH by itself
@@ -33,20 +34,11 @@ A `palette-cli@X.Y` formula is added automatically when `palette-cli` moves into
 (see below). Lines are retired with `deprecate!` (warning), then `disable!` (install refused),
 then deleted, following Spectro Cloud's support policy.
 
-### An exact version: `brew palette-install`
+### Exact versions
 
-The tap ships an external command for any published version that no formula pins:
-
-```shell
-brew tap spectrocloud/tap
-brew trust --tap spectrocloud/tap      # Homebrew loads commands only from trusted taps
-brew palette-install 4.10.16
-```
-
-It downloads the darwin-arm64 binary, checks it is a Mach-O arm64 executable, computes its
-sha256, writes a keg-only formula `palette-cli@4.10.16` into the local tap `local/palette-versions`
-(created and trusted on first use), and installs it. Remove it with `brew uninstall palette-cli@4.10.16`.
-This works for every version still hosted at `software.spectrocloud.com`.
+Every published darwin-arm64 release from 4.8.17 on has its own formula,
+`Formula/palette-cli@X.Y.Z.rb`, which pins that release and never moves. The bump workflow
+adds one for each new release. List them with `brew search /palette-cli@/`.
 
 ## How new releases reach the formulae
 
@@ -67,6 +59,7 @@ release, `palette-cli@X.Y.rb` only X.Y.* releases.
    downloads the binary once, refuses anything that isn't a Mach-O arm64 executable, computes
    its sha256, and rewrites `url` and `sha256` in every formula moving to that version. When
    `palette-cli.rb` enters a minor that has no `palette-cli@X.Y.rb`, it creates that formula too.
+   It also creates `palette-cli@<version>.rb` for the exact release.
    `ruby -c` and `brew style` run on every formula. No macOS runner is used, so the darwin-arm64
    binary isn't installed or run in CI: the PR asks the reviewer to `brew install` and
    `brew test` each changed formula on an Apple Silicon Mac.

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Moves a set of formulae to one Palette CLI release: downloads and verifies the
-# darwin-arm64 binary once, then pins its url + sha256 in every formula given.
+# darwin-arm64 binary once, pins its url + sha256 in every formula given, and
+# creates Formula/palette-cli@VERSION.rb for that exact version if it is missing.
 #
 # Usage: apply-bump.sh VERSION NEW_LINE FORMULA...
 #   NEW_LINE  "X.Y" to also create Formula/palette-cli@X.Y.rb for a new release line
@@ -42,4 +43,12 @@ if [ -n "$new_line" ]; then
   palette_render_formula "$PALETTE_FORMULA@$new_line" "$version" "$sha" "$new_line release line" >"$file"
   echo "Created $file at $version"
   echo "- \`$file\`: **new release line** at $version" >>"$summary"
+fi
+
+# Every release also gets its own never-moving formula, palette-cli@X.Y.Z.
+file="$FORMULA_DIR/$PALETTE_FORMULA@$version.rb"
+if [ ! -e "$file" ]; then
+  palette_render_formula "$PALETTE_FORMULA@$version" "$version" "$sha" "$version" >"$file"
+  echo "Created $file"
+  echo "- \`$file\`: **new exact version** $version" >>"$summary"
 fi
