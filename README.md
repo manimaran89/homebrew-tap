@@ -3,8 +3,8 @@ Homebrew tap for installing Palette CLI with the brew command. (OPS-12906)
 
 ## Install
 
-Palette CLI is published for macOS on Apple Silicon (darwin-arm64) from v4.8.17 onwards. Not
-every patch has a darwin-arm64 build (for example 4.9.13 doesn't), so there is no `palette-cli@4.9.13`.
+This tap covers Palette CLI for macOS on Apple Silicon (darwin-arm64) from the 4.10 line on. Not
+every patch has a darwin-arm64 build (for example 4.10.13 doesn't), so there is no `palette-cli@4.10.13`.
 
 | You want | Command |
 |---|---|
@@ -27,8 +27,8 @@ only when no other palette-cli formula is installed; otherwise run it with
 
 | Formula | Follows | Today |
 |---|---|---|
-| `palette-cli` | every release | 4.9.32 |
-| `palette-cli@4.9` | 4.9.x | 4.9.32 |
+| `palette-cli` | every release | 4.10.23 |
+| `palette-cli@4.10` | 4.10.x | 4.10.23 |
 
 A `palette-cli@X.Y` formula is added automatically when `palette-cli` moves into a new minor line
 (see below). Lines are retired with `deprecate!` (warning), then `disable!` (install refused),
@@ -36,7 +36,7 @@ then deleted, following Spectro Cloud's support policy.
 
 ### Exact versions
 
-Every published darwin-arm64 release from 4.8.17 on has its own formula,
+Every published darwin-arm64 release from 4.10.0 on has its own formula,
 `Formula/palette-cli@X.Y.Z.rb`, which pins that release and never moves. The bump workflow
 adds one for each new release. List them with `brew search /palette-cli@/`.
 
@@ -51,7 +51,7 @@ release, `palette-cli@X.Y.rb` only X.Y.* releases.
 1. **Plan (every 5 minutes, Linux).** [`.github/scripts/plan-bumps.sh`](.github/scripts/plan-bumps.sh)
    runs [`bump-palette.sh --detect`](.github/scripts/bump-palette.sh) for every formula. It sends
    `HEAD` requests for newer versions on that formula's track (`palette-cli`: up to 10 patches past
-   the current one, and patches 0–20 of the next 3 minors and the next major; `palette-cli@X.Y`: the
+   the current one, and patches 0–40 of the next 2 minors and the next major; `palette-cli@X.Y`: the
    next 10 X.Y patches) and downloads nothing. Results are grouped by release version, and a
    version that already has a `bump-palette-<version>` branch is skipped, so an open bump PR
    isn't rebuilt every 5 minutes.
@@ -66,8 +66,16 @@ release, `palette-cli@X.Y.rb` only X.Y.* releases.
 3. **PR.** One PR `palette <version>` per release, listing each formula's old → new version.
    Merging it publishes the release to `brew upgrade`.
 
-Examples: 4.10.24 moves `palette-cli` and `palette-cli@4.10` in one PR; 4.11.0 moves `palette-cli` and
-creates `palette-cli@4.11`; a 4.10.25 hotfix after that moves only `palette-cli@4.10`.
+Examples, starting from `palette-cli` and `palette-cli@4.10` at 4.10.23:
+
+| New darwin-arm64 release | PR `palette <version>` changes |
+|---|---|
+| 4.10.24 | `palette-cli` and `palette-cli@4.10` → 4.10.24; adds `palette-cli@4.10.24` |
+| 4.11.0 | `palette-cli` → 4.11.0; adds release line `palette-cli@4.11` and `palette-cli@4.11.0` |
+| 4.11.1 | `palette-cli` and `palette-cli@4.11` → 4.11.1; adds `palette-cli@4.11.1` |
+| 4.10.25 hotfix after 4.11 | `palette-cli@4.10` → 4.10.25; adds `palette-cli@4.10.25` (`palette-cli` stays on 4.11) |
+
+Two releases found in the same run give two PRs.
 
 A new release is picked up within about 5 minutes of upload. GitHub can start scheduled runs
 a few minutes late under load.
@@ -79,7 +87,7 @@ Other ways to trigger it:
   `gh api repos/<owner>/homebrew-tap/dispatches -f event_type=palette-cli-release -f 'client_payload[version]=4.11.4'`
 - **Locally:** `.github/scripts/plan-bumps.sh` to see what would move, `.github/scripts/apply-bump.sh <version> "" Formula/palette-cli.rb Formula/palette-cli@4.10.rb` to update, `.github/scripts/check-formulae.sh --download` to verify.
 
-A version outside the detection windows (e.g. a new minor whose first build is past .20) needs
+A version outside the detection windows (e.g. a new minor whose first build is past .40) needs
 to be passed explicitly.
 
 Before it runs:

@@ -38,8 +38,9 @@ while [ $# -gt 0 ]; do
 done
 
 PATCH_GAP="${PATCH_GAP:-10}"     # patches past the current one to try
-MINOR_GAP="${MINOR_GAP:-3}"      # minors past the current one to try (track "all")
-PATCH_RANGE="${PATCH_RANGE:-20}" # patches 0..N to try in a new minor/major (track "all")
+MINOR_GAP="${MINOR_GAP:-2}"      # minors past the current one to try (track "all")
+PATCH_RANGE="${PATCH_RANGE:-40}" # patches 0..N to try in a new minor/major (track "all");
+                                 # a line's first darwin-arm64 build can be late (4.9 began at 4.9.19)
 
 output() {
   [ -n "${GITHUB_OUTPUT:-}" ] && echo "$1" >>"$GITHUB_OUTPUT"

@@ -1,8 +1,8 @@
-class PaletteCliAT4824 < Formula
-  desc "Spectro Cloud Palette CLI (4.8.24)"
+class PaletteCliAT410 < Formula
+  desc "Spectro Cloud Palette CLI (4.10 release line)"
   homepage "https://docs.spectrocloud.com/automation/palette-cli/"
-  url "https://software.spectrocloud.com/palette-cli/v4.8.24/darwin-arm64/cli/palette"
-  sha256 "43f05dd8041433f2ecb456f0507ce384e4c7a6c2ae2aed3d3321cd018d0a55eb"
+  url "https://software.spectrocloud.com/palette-cli/v4.10.23/darwin-arm64/cli/palette"
+  sha256 "c070270efbd42fa2ce1b77d89b89e14f090aeb2bbab26179429f06f9fa89b31b"
 
   keg_only :versioned_formula
 
