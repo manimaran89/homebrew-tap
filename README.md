@@ -24,9 +24,8 @@ only when no other palette formula is installed; otherwise run it with
 
 | Formula | Follows | Today |
 |---|---|---|
-| `palette` | every release | 4.10.23 |
+| `palette` | every release | 4.9.32 |
 | `palette@4.9` | 4.9.x | 4.9.32 |
-| `palette@4.10` | 4.10.x | 4.10.23 |
 
 A `palette@X.Y` formula is added automatically when `palette` moves into a new minor line
 (see below). Lines are retired with `deprecate!` (warning), then `disable!` (install refused),
