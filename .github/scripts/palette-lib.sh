@@ -102,6 +102,7 @@ palette_formula_track() {
     "$PALETTE_FORMULA") echo all ;;
     "$PALETTE_FORMULA"@*) [[ "${base#"$PALETTE_FORMULA"@}" =~ ^[0-9]+\.[0-9]+$ ]] && echo "${base#"$PALETTE_FORMULA"@}" ;;
   esac
+  return 0
 }
 
 # Version of an exact-version formula file (palette-cli@X.Y.Z.rb), empty for any
