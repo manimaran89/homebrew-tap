@@ -50,9 +50,12 @@ fi
 
 palette_published "$version" || { echo "Error: not published: $(palette_url "$version")" >&2; exit 1; }
 
-if ! brew tap | grep -qx "$LOCAL_TAP"; then
+# Create the local tap as a plain folder: `brew tap-new` would also switch on
+# Homebrew's developer mode.
+tap_path="$(brew --repository)/Library/Taps/${LOCAL_TAP%%/*}/homebrew-${LOCAL_TAP#*/}"
+if [ ! -d "$tap_path/Formula" ]; then
   echo "==> Creating local tap $LOCAL_TAP for exact Palette CLI versions"
-  brew tap-new --no-git --quiet "$LOCAL_TAP" >/dev/null
+  mkdir -p "$tap_path/Formula"
 fi
 # Homebrew only loads formulae from taps you trust; this tap holds only formulae
 # this command generated from verified downloads.
@@ -68,7 +71,8 @@ sha=$(palette_sha256 "$tmp/palette")
 echo "==> sha256 $sha"
 
 palette_render_formula "$name" "$version" "$sha" "$version" \
-  >"$(brew --repository "$LOCAL_TAP")/Formula/$name.rb"
+  '"this is one exact Palette CLI version installed by brew palette-install"' \
+  >"$tap_path/Formula/$name.rb"
 
 # Hand the verified download to Homebrew's cache so it isn't fetched a second time;
 # Homebrew still checks it against the sha256 in the formula.

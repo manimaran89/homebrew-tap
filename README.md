@@ -15,8 +15,9 @@ Palette CLI is published for macOS on Apple Silicon (darwin-arm64) from v4.10.0 
 `palette@4.10` only to newer 4.10.x patches.
 
 Release-line formulae (`palette@X.Y`) and exact versions are keg-only, so several can be
-installed next to `palette` without clashing. Run one with `$(brew --prefix palette@4.10)/bin/palette`,
-or put it on PATH with `brew link --force palette@4.10`.
+installed next to `palette` without clashing. Homebrew links a `palette@X.Y` onto PATH by itself
+only when no other palette formula is installed; otherwise run it with
+`$(brew --prefix palette@4.10)/bin/palette`, or put it on PATH with `brew link --force palette@4.10`.
 
 ### Supported release lines
 

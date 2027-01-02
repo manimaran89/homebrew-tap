@@ -56,11 +56,15 @@ palette_class_name() {
   printf '%s%s\n' "$(tr '[:lower:]' '[:upper:]' <<<"${base:0:1}")${base:1}" "${suffix//./}"
 }
 
-# palette_render_formula NAME VERSION SHA256 DESC_SUFFIX
+# palette_render_formula NAME VERSION SHA256 DESC_SUFFIX [KEG_ONLY_REASON]
 # Prints a keg-only versioned formula, e.g. palette@4.10 (release line) or
 # palette@4.10.16 (exact version, used by `brew palette-install`).
+# KEG_ONLY_REASON defaults to :versioned_formula (release lines). Exact versions
+# pass a quoted string instead: for :versioned_formula, `brew install` loads every
+# sibling formula (palette, palette@*) from every installed tap, and fails when
+# one of those taps isn't trusted.
 palette_render_formula() {
-  local name="$1" version="$2" sha="$3" what="$4"
+  local name="$1" version="$2" sha="$3" what="$4" keg_reason="${5:-:versioned_formula}"
   cat <<EOF
 class $(palette_class_name "$name") < Formula
   desc "Spectro Cloud Palette CLI ($what)"
@@ -68,7 +72,7 @@ class $(palette_class_name "$name") < Formula
   url "$(palette_url "$version")"
   sha256 "$sha"
 
-  keg_only :versioned_formula
+  keg_only $keg_reason
 
   depends_on arch: :arm64
   depends_on :macos
