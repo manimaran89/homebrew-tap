@@ -7,7 +7,7 @@ PALETTE_BASE_URL="${PALETTE_BASE_URL:-https://software.spectrocloud.com/palette-
 PALETTE_PLATFORM="darwin-arm64"
 # Used by the scripts that source this file.
 # shellcheck disable=SC2034
-PALETTE_MIN_VERSION="4.10.0" # first release with a darwin-arm64 build
+PALETTE_MIN_VERSION="4.8.17" # first release with a darwin-arm64 build
 
 palette_url() { echo "$PALETTE_BASE_URL/v$1/$PALETTE_PLATFORM/cli/palette"; }
 

@@ -3,7 +3,8 @@ Homebrew tap for installing Palette CLI with the brew command. (OPS-12906)
 
 ## Install
 
-Palette CLI is published for macOS on Apple Silicon (darwin-arm64) from v4.10.0 onwards.
+Palette CLI is published for macOS on Apple Silicon (darwin-arm64) from v4.8.17 onwards. Not
+every patch has a darwin-arm64 build (for example 4.9.13 doesn't); `brew palette-install` says so.
 
 | You want | Command |
 |---|---|
@@ -23,8 +24,8 @@ only when no other palette formula is installed; otherwise run it with
 
 | Formula | Follows | Today |
 |---|---|---|
-| `palette` | every release | 4.10.23 |
-| `palette@4.10` | 4.10.x | 4.10.23 |
+| `palette` | every release | 4.9.32 |
+| `palette@4.9` | 4.9.x | 4.9.32 |
 
 A `palette@X.Y` formula is added automatically when `palette` moves into a new minor line
 (see below). Lines are retired with `deprecate!` (warning), then `disable!` (install refused),
