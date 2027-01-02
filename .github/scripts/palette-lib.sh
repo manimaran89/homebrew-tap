@@ -5,6 +5,8 @@
 
 PALETTE_BASE_URL="${PALETTE_BASE_URL:-https://software.spectrocloud.com/palette-cli}"
 PALETTE_PLATFORM="darwin-arm64"
+# Formula name: Formula/palette-cli.rb follows every release, palette-cli@X.Y.rb one line.
+PALETTE_FORMULA="palette-cli"
 # Used by the scripts that source this file.
 # shellcheck disable=SC2034
 PALETTE_MIN_VERSION="4.8.17" # first release with a darwin-arm64 build
@@ -49,21 +51,24 @@ palette_sha256() {
   fi
 }
 
-# Homebrew's class name for a formula name: palette@4.10 -> PaletteAT410.
+# Homebrew's class name for a formula name: palette-cli@4.10 -> PaletteCliAT410.
 palette_class_name() {
-  local name="$1" base suffix
+  local name="$1" base suffix="" part class=""
   base="${name%%@*}"
-  suffix=""
   [[ "$name" == *@* ]] && suffix="AT${name#*@}"
-  printf '%s%s\n' "$(tr '[:lower:]' '[:upper:]' <<<"${base:0:1}")${base:1}" "${suffix//./}"
+  local IFS=-
+  for part in $base; do
+    class+="$(tr '[:lower:]' '[:upper:]' <<<"${part:0:1}")${part:1}"
+  done
+  printf '%s%s\n' "$class" "${suffix//./}"
 }
 
 # palette_render_formula NAME VERSION SHA256 DESC_SUFFIX [KEG_ONLY_REASON]
-# Prints a keg-only versioned formula, e.g. palette@4.10 (release line) or
-# palette@4.10.16 (exact version, used by `brew palette-install`).
+# Prints a keg-only versioned formula, e.g. palette-cli@4.10 (release line) or
+# palette-cli@4.10.16 (exact version, used by `brew palette-install`).
 # KEG_ONLY_REASON defaults to :versioned_formula (release lines). Exact versions
 # pass a quoted string instead: for :versioned_formula, `brew install` loads every
-# sibling formula (palette, palette@*) from every installed tap, and fails when
+# sibling formula (palette-cli, palette-cli@*) from every installed tap, and fails when
 # one of those taps isn't trusted.
 palette_render_formula() {
   local name="$1" version="$2" sha="$3" what="$4" keg_reason="${5:-:versioned_formula}"
@@ -97,13 +102,13 @@ palette_formula_version() {
   sed -nE 's#.*palette-cli/v([0-9]+\.[0-9]+\.[0-9]+)/.*#\1#p' "$1" | head -1
 }
 
-# Release track of a formula file: "all" for palette.rb, "X.Y" for palette@X.Y.rb.
+# Release track of a formula file: "all" for palette-cli.rb, "X.Y" for palette-cli@X.Y.rb.
 palette_formula_track() {
   local base
   base=$(basename "$1" .rb)
   case "$base" in
-    palette) echo all ;;
-    palette@*) [[ "${base#palette@}" =~ ^[0-9]+\.[0-9]+$ ]] && echo "${base#palette@}" ;;
+    "$PALETTE_FORMULA") echo all ;;
+    "$PALETTE_FORMULA"@*) [[ "${base#"$PALETTE_FORMULA"@}" =~ ^[0-9]+\.[0-9]+$ ]] && echo "${base#"$PALETTE_FORMULA"@}" ;;
   esac
 }
 

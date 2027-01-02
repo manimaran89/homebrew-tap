@@ -8,9 +8,9 @@
 #                origin (their PR is waiting for review).
 #
 # Prints a JSON array, one entry per release version, e.g.
-#   [{"version":"4.10.24","formulae":["Formula/palette.rb","Formula/palette@4.10.rb"],"new_line":""},
-#    {"version":"4.11.0","formulae":["Formula/palette.rb"],"new_line":"4.11"}]
-# new_line is set when palette.rb moves into a minor that has no palette@X.Y.rb yet.
+#   [{"version":"4.10.24","formulae":["Formula/palette-cli.rb","Formula/palette-cli@4.10.rb"],"new_line":""},
+#    {"version":"4.11.0","formulae":["Formula/palette-cli.rb"],"new_line":"4.11"}]
+# new_line is set when palette-cli.rb moves into a minor that has no palette-cli@X.Y.rb yet.
 # Formulae with `disable!` are skipped. Writes plan=<json> and has_work=true|false
 # to $GITHUB_OUTPUT when set.
 set -euo pipefail
@@ -31,7 +31,7 @@ FORMULA_DIR="${FORMULA_DIR:-Formula}"
 pairs=$(mktemp)
 trap 'rm -f "$pairs" "$pairs.out"' EXIT
 
-for formula in "$FORMULA_DIR"/palette.rb "$FORMULA_DIR"/palette@*.rb; do
+for formula in "$FORMULA_DIR/$PALETTE_FORMULA.rb" "$FORMULA_DIR/$PALETTE_FORMULA"@*.rb; do
   [ -f "$formula" ] || continue
   [ -n "$(palette_formula_track "$formula")" ] || continue
   if grep -q '^ *disable!' "$formula"; then
@@ -55,8 +55,8 @@ for version in $(cut -d' ' -f1 "$pairs" | palette_sort_unique); do
   formulae=$(awk -v v="$version" '$1 == v { print $2 }' "$pairs" | jq -R . | jq -sc .)
   line="${version%.*}"
   new_line=""
-  if jq -e --arg f "$FORMULA_DIR/palette.rb" 'index($f) != null' <<<"$formulae" >/dev/null &&
-    [ ! -f "$FORMULA_DIR/palette@$line.rb" ]; then
+  if jq -e --arg f "$FORMULA_DIR/$PALETTE_FORMULA.rb" 'index($f) != null' <<<"$formulae" >/dev/null &&
+    [ ! -f "$FORMULA_DIR/$PALETTE_FORMULA@$line.rb" ]; then
     new_line="$line"
   fi
   plan=$(jq -c --arg v "$version" --argjson f "$formulae" --arg n "$new_line" \

@@ -3,7 +3,7 @@
 # darwin-arm64 binary once, then pins its url + sha256 in every formula given.
 #
 # Usage: apply-bump.sh VERSION NEW_LINE FORMULA...
-#   NEW_LINE  "X.Y" to also create Formula/palette@X.Y.rb for a new release line
+#   NEW_LINE  "X.Y" to also create Formula/palette-cli@X.Y.rb for a new release line
 #             (from palette_render_formula), or "" for none.
 #
 # Writes a Markdown list of the changes to $SUMMARY_FILE when set.
@@ -37,9 +37,9 @@ done
 if [ -n "$new_line" ]; then
   [[ "$new_line" =~ ^[0-9]+\.[0-9]+$ ]] || { echo "Invalid release line: $new_line" >&2; exit 1; }
   [[ "$version" == "$new_line".* ]] || { echo "$version is not on line $new_line" >&2; exit 1; }
-  file="$FORMULA_DIR/palette@$new_line.rb"
+  file="$FORMULA_DIR/$PALETTE_FORMULA@$new_line.rb"
   [ ! -e "$file" ] || { echo "$file already exists" >&2; exit 1; }
-  palette_render_formula "palette@$new_line" "$version" "$sha" "$new_line release line" >"$file"
+  palette_render_formula "$PALETTE_FORMULA@$new_line" "$version" "$sha" "$new_line release line" >"$file"
   echo "Created $file at $version"
   echo "- \`$file\`: **new release line** at $version" >>"$summary"
 fi

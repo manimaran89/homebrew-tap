@@ -2,9 +2,9 @@
 # Updates one Palette CLI formula to the newest darwin-arm64 release on its track.
 #
 # Usage: bump-palette.sh [--detect] [--formula FILE] [VERSION]
-#   --formula FILE  formula to update (default Formula/palette.rb). Its track comes
-#                   from the file name: palette.rb follows every release,
-#                   palette@X.Y.rb follows only X.Y.* releases.
+#   --formula FILE  formula to update (default Formula/palette-cli.rb). Its track comes
+#                   from the file name: palette-cli.rb follows every release,
+#                   palette-cli@X.Y.rb follows only X.Y.* releases.
 #   VERSION         e.g. 4.11.4. If omitted, the newest published version on the
 #                   track is detected. A VERSION off the track, or not newer than
 #                   the formula's, is reported as changed=false (never a downgrade).
@@ -28,7 +28,7 @@ set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/palette-lib.sh"
 
 detect_only=false
-FORMULA="${FORMULA:-Formula/palette.rb}"
+FORMULA="${FORMULA:-Formula/$PALETTE_FORMULA.rb}"
 while [ $# -gt 0 ]; do
   case "$1" in
     --detect) detect_only=true; shift ;;
@@ -79,7 +79,7 @@ no_change() {
 
 [ -f "$FORMULA" ] || { echo "Formula not found: $FORMULA" >&2; exit 1; }
 track=$(palette_formula_track "$FORMULA")
-[ -n "$track" ] || { echo "Not a palette or palette@X.Y formula: $FORMULA" >&2; exit 1; }
+[ -n "$track" ] || { echo "Not a palette-cli or palette-cli@X.Y formula: $FORMULA" >&2; exit 1; }
 current=$(palette_formula_version "$FORMULA")
 [ -n "$current" ] || { echo "Could not read the current version from $FORMULA" >&2; exit 1; }
 echo "$FORMULA: version $current, track $track"

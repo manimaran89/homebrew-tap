@@ -1,4 +1,4 @@
-class Palette < Formula
+class PaletteCli < Formula
   desc "Spectro Cloud Palette CLI"
   homepage "https://docs.spectrocloud.com/automation/palette-cli/"
 

@@ -3,13 +3,13 @@
 #:
 #:  Install an exact Palette CLI release for macOS on Apple Silicon, for example
 #:  `brew palette-install 4.10.16`. The tap's formulae only follow the newest
-#:  release (`palette`) and the newest patch of each supported line
-#:  (`palette@X.Y`); this command covers any other published version.
+#:  release (`palette-cli`) and the newest patch of each supported line
+#:  (`palette-cli@X.Y`); this command covers any other published version.
 #:
 #:  It downloads the darwin-arm64 binary from software.spectrocloud.com, checks it
 #:  is a Mach-O arm64 executable, computes its sha256, writes a keg-only formula
-#:  `palette@<version>` into the local tap `local/palette-versions`, and installs it.
-#:  Remove it with `brew uninstall palette@<version>`.
+#:  `palette-cli@<version>` into the local tap `local/palette-versions`, and installs it.
+#:  Remove it with `brew uninstall palette-cli@<version>`.
 set -euo pipefail
 
 LOCAL_TAP="local/palette-versions"
@@ -40,7 +40,7 @@ if [ "$(uname -sm)" != "Darwin arm64" ]; then
   exit 1
 fi
 
-name="palette@$version"
+name="$PALETTE_FORMULA@$version"
 formula="$LOCAL_TAP/$name"
 
 if brew list --formula "$formula" >/dev/null 2>&1; then

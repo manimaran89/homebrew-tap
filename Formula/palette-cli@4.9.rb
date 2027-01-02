@@ -1,4 +1,4 @@
-class PaletteAT49 < Formula
+class PaletteCliAT49 < Formula
   desc "Spectro Cloud Palette CLI (4.9 release line)"
   homepage "https://docs.spectrocloud.com/automation/palette-cli/"
   url "https://software.spectrocloud.com/palette-cli/v4.9.32/darwin-arm64/cli/palette"

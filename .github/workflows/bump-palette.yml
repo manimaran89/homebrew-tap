@@ -1,14 +1,14 @@
 name: Bump Palette CLI
 
 # Keeps every Palette CLI formula on the newest darwin-arm64 release of its track:
-#   Formula/palette.rb      every release (newest overall)
-#   Formula/palette@X.Y.rb  only X.Y.* releases (one formula per supported line)
+#   Formula/palette-cli.rb      every release (newest overall)
+#   Formula/palette-cli@X.Y.rb  only X.Y.* releases (one formula per supported line)
 #
 # Every 5 minutes the plan job probes https://software.spectrocloud.com/palette-cli/
 # for each formula (HEAD requests only, a few seconds) and groups what it finds by
 # release version. For each version without an open bump PR, a bump job downloads
 # the binary once, checks it is a Mach-O arm64 binary, pins url + sha256 in every
-# formula moving to it (and creates palette@X.Y.rb when palette.rb enters a new
+# formula moving to it (and creates palette-cli@X.Y.rb when palette-cli.rb enters a new
 # minor), runs ruby -c and brew style, and opens one PR. Everything runs on Linux
 # runners; installing and running the darwin-arm64 binary is left to the reviewer.
 #

@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Checks every Palette CLI formula (Formula/palette.rb and Formula/palette@X.Y.rb).
+# Checks every Palette CLI formula (Formula/palette-cli.rb and Formula/palette-cli@X.Y.rb).
 #
 # Usage: check-formulae.sh [--download]
 #   Static checks, always:
-#     - only palette.rb and palette@X.Y.rb live in Formula/
-#     - palette@X.Y.rb: class PaletteATXY, keg_only :versioned_formula, url on X.Y.*
-#     - palette.rb is at least as new as every release-line formula
+#     - only palette-cli.rb and palette-cli@X.Y.rb live in Formula/
+#     - palette-cli@X.Y.rb: class PaletteCliATXY, keg_only :versioned_formula, url on X.Y.*
+#     - palette-cli.rb is at least as new as every release-line formula
 #   --download: also download each pinned binary once and require a Mach-O arm64
 #     file whose sha256 matches every formula pinning that version.
 set -euo pipefail
@@ -26,7 +26,7 @@ for f in "$FORMULA_DIR"/*.rb; do
   base=$(basename "$f" .rb)
   track=$(palette_formula_track "$f")
   version=$(palette_formula_version "$f")
-  [ -n "$track" ] || { fail "$f" "only palette.rb and palette@X.Y.rb belong in $FORMULA_DIR"; continue; }
+  [ -n "$track" ] || { fail "$f" "only $PALETTE_FORMULA.rb and $PALETTE_FORMULA@X.Y.rb belong in $FORMULA_DIR"; continue; }
   [ -n "$version" ] || { fail "$f" "no palette-cli/vX.Y.Z url found"; continue; }
   echo "$f: $version (track $track)"
   [ "$track" = all ] && continue
@@ -38,9 +38,9 @@ for f in "$FORMULA_DIR"/*.rb; do
   if [ -z "$newest_line" ] || palette_version_gt "$version" "$newest_line"; then newest_line="$version"; fi
 done
 
-main_version=$(palette_formula_version "$FORMULA_DIR/palette.rb")
+main_version=$(palette_formula_version "$FORMULA_DIR/$PALETTE_FORMULA.rb")
 if [ -n "$newest_line" ] && palette_version_gt "$newest_line" "$main_version"; then
-  fail "$FORMULA_DIR/palette.rb" "palette.rb ($main_version) is older than a release line ($newest_line)"
+  fail "$FORMULA_DIR/$PALETTE_FORMULA.rb" "$PALETTE_FORMULA.rb ($main_version) is older than a release line ($newest_line)"
 fi
 
 if [ "$download" = true ]; then
